@@ -3,7 +3,7 @@ name: Build Studio Cut APK
 on:
   push:
     paths:
-      - "Studio-Cut-Android-Projeto.zip"
+      - "Studio-Cut-Android-Projeto.zip"\n      - "studio-cut.html"
       - "android-fixes/**"
       - ".github/workflows/build-studio-cut-apk.yml"
   workflow_dispatch:
@@ -41,7 +41,7 @@ jobs:
           cp android-fixes/MainActivity.java "$PROJECT_DIR/app/src/main/java/com/studiocut/android/MainActivity.java"
           cp android-fixes/AndroidManifest.xml "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
           cp android-fixes/ic_launcher.xml "$PROJECT_DIR/app/src/main/res/drawable/ic_launcher.xml"
-          echo "Android project: $PROJECT_DIR"
+          mkdir -p "$PROJECT_DIR/app/src/main/assets"\n          cp studio-cut.html "$PROJECT_DIR/app/src/main/assets/index.html"\n          echo "Android project: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Install Gradle
