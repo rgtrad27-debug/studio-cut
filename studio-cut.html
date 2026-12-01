@@ -131,7 +131,8 @@ document.addEventListener('click',e=>{var b=e.target.closest('[data-a]');if(!b)r
  else if(a==='pp'){if(playing)stop();else play(tNow>=TOT-.05?0:tNow)}
  else if(a==='sel'){sel=b.dataset.id;var j=C.findIndex(x=>x.id===sel);if(playing)stop();seek(st[j]);renderTl();renderPanel()}
  else if(a==='tab'){tab=v;renderTabs();renderPanel()}
- else if(a==='fit'&&c){c.fit=v;renderPanel();draw()}\n else if(a==='ratio'){ratio=v;var dims={'9:16':[1080,1920],'16:9':[1920,1080],'1:1':[1080,1080],'4:5':[1080,1350],'4:3':[1440,1080]};cv.width=dims[v][0];cv.height=dims[v][1];renderPanel();draw()}
+ else if(a==='fit'&&c){c.fit=v;renderPanel();draw()}
+ else if(a==='ratio'){ratio=v;var dims={'9:16':[1080,1920],'16:9':[1920,1080],'1:1':[1080,1080],'4:5':[1080,1350],'4:3':[1440,1080]};cv.width=dims[v][0];cv.height=dims[v][1];renderPanel();draw()}
  else if(a==='capstart'){startCaptions()}
  else if(a==='capstop'){stopCaptions()}
  else if(a==='srtin')$('fsrt').click()
