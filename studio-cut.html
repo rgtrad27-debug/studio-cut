@@ -75,7 +75,7 @@ function mkEl(u){var v=document.createElement('video');v.src=u;v.preload='auto';
 function graph(c){if(!gr[c.id]){var a=actx(),s=a.createMediaElementSource(els[c.id]),g=a.createGain();s.connect(g);g.connect(a.destination);g.connect(MD);gr[c.id]=g}gr[c.id].gain.value=c.vol;return gr[c.id]}
 function setSize(v){var w=v.videoWidth,h=v.videoHeight;if(!w||!h)return;var k=Math.min(1,1280/Math.max(w,h));cv.width=Math.round(w*k/2)*2;cv.height=Math.round(h*k/2)*2}
 function addFiles(fl){Array.from(fl).forEach(f=>{var u=URL.createObjectURL(f),v=mkEl(u),id=uid();
- function fin(d){v.ontimeupdate=null;v.currentTime=0;C.push({id:id,name:f.name,url:u,dur:d,in:0,out:d,sp:1,vol:1,f:'Normal',b:100,c:100,s:100});els[id]=v;if(C.length===1)setSize(v);sel=id;renderAll()}
+ function fin(d){v.ontimeupdate=null;v.currentTime=0;C.push({id:id,name:f.name,url:u,dur:d,in:0,out:d,sp:1,vol:1,f:'Normal',b:100,c:100,s:100,zoom:100,px:50,py:50,fit:'cover'});els[id]=v;if(C.length===1)setSize(v);sel=id;renderAll()}
  v.onloadedmetadata=()=>{if(isFinite(v.duration))fin(v.duration);else{v.currentTime=1e7;v.ontimeupdate=()=>fin(v.duration)}}})}
 function cloneClip(c){var n=Object.assign({},c,{id:uid()});els[n.id]=mkEl(c.url);return n}
 function begin(i,local){cur=i;var c=C[i],v=els[c.id];graph(c);C.forEach((x,j)=>{if(j!==i)els[x.id].pause()});v.playbackRate=c.sp;v.currentTime=c.in+(local||0)*c.sp;tNow=st[i]+(local||0);if(playing)v.play().catch(()=>{})}
@@ -85,7 +85,7 @@ function stop(){playing=false;C.forEach(c=>els[c.id].pause());if(M)M.el.pause();
 function seek(t){tNow=Math.max(0,Math.min(TOT,t));if(!C.length)return;var i=idxAt(tNow);begin(i,tNow-st[i]);if(M)try{M.el.currentTime=tNow}catch(e){}}
 function draw(){var W=cv.width,H=cv.height;cx.fillStyle='#000';cx.fillRect(0,0,W,H);var c=C[cur];
  if(!C.length){cx.fillStyle='#8e94b8';cx.font='600 34px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('Importe um vídeo para começar',W/2,H/2);return}
- if(c){var v=els[c.id],vw=v.videoWidth,vh=v.videoHeight;if(vw&&vh){var r=Math.min(W/vw,H/vh),dw=vw*r,dh=vh*r;cx.filter=(FIL[c.f]||'')+' brightness('+c.b+'%) contrast('+c.c+'%) saturate('+c.s+'%)';cx.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh);cx.filter='none'}}
+ if(c){var v=els[c.id],vw=v.videoWidth,vh=v.videoHeight;if(vw&&vh){var r=(c.fit==='cover'?Math.max(W/vw,H/vh):Math.min(W/vw,H/vh))*c.zoom/100,dw=vw*r,dh=vh*r;cx.filter=(FIL[c.f]||'')+' brightness('+c.b+'%) contrast('+c.c+'%) saturate('+c.s+'%)';cx.drawImage(v,W*c.px/100-dw/2,H*c.py/100-dh/2,dw,dh);cx.filter='none'}}
  T.forEach(t=>{if(t.t&&tNow>=t.s&&tNow<=t.e){var fs=t.z/100*H;cx.font='800 '+fs+'px Inter,Arial,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=fs/8;cx.strokeStyle='#000';cx.strokeText(t.t,W*t.x/100,H*t.y/100);cx.fillStyle=t.col;cx.fillText(t.t,W*t.x/100,H*t.y/100)}})}
 function loop(){requestAnimationFrame(loop);
  if(playing){var c=C[cur],v=c&&els[c.id];if(!c){stop();return}
@@ -99,9 +99,10 @@ function ui(){$('tm').textContent=fmt(tNow)+' / '+fmt(TOT);if(!drag){$('sk').max
 function renderTl(){recompute();$('tl').innerHTML=C.length?'<div class="trk">'+C.map(c=>'<button class="blk'+(c.id===sel?' on':'')+'" data-a="sel" data-id="'+c.id+'" style="width:'+bw(c)+'px"><b>'+esc(c.name)+'</b><small>'+len(c).toFixed(1)+'s · '+(+c.sp.toFixed(2))+'x</small></button>').join('')+'<i id="ph"></i></div>':'<div class="emp">Nenhum clipe. Toque em “＋ Vídeo” para importar.</div>'}
 var rng=(l,k,mn,mx,s,v,u)=>'<label>'+l+'<b id="v_'+k+'">'+(+v).toFixed(s<1?2:0)+(u||'')+'</b></label><input type="range" data-c="'+k+'" min="'+mn+'" max="'+mx+'" step="'+s+'" value="'+v+'">';
 function renderPanel(){var c=cl(),h='';
- var need=['cut','spd','vol','fil'].includes(tab);
+ var need=['cut','spd','vol','fil','adjust'].includes(tab);
  if(need&&!c)h='<div class="emp">Importe e selecione um clipe.</div>';
  else if(tab==='cut')h=rng('Início do corte','in',0,c.dur,.01,c.in,'s')+rng('Fim do corte','out',0,c.dur,.01,c.out,'s')+'<div class="row"><button data-a="split">✂ Dividir no cursor</button><button data-a="dup">⧉ Duplicar</button><button data-a="mvl">← Mover</button><button data-a="mvr">Mover →</button><button class="bad" data-a="del">🗑 Excluir</button></div>';
+ else if(tab==='adjust')h='<div class="row"><button class="chip'+(c.fit==='cover'?' on':'')+'" data-a="fit" data-v="cover">Preencher quadro</button><button class="chip'+(c.fit==='contain'?' on':'')+'" data-a="fit" data-v="contain">Mostrar vídeo inteiro</button></div>'+rng('Zoom','zoom',50,300,1,c.zoom,'%')+rng('Posição horizontal','px',0,100,1,c.px,'%')+rng('Posição vertical','py',0,100,1,c.py,'%')+'<div class="emp">Use o zoom e a posição para reenquadrar o vídeo no formato escolhido.</div>';
  else if(tab==='spd')h=rng('Velocidade','sp',.25,4,.05,c.sp,'x')+'<div class="row">'+[.25,.5,1,1.5,2,3,4].map(x=>'<button class="chip'+(c.sp===x?' on':'')+'" data-a="spd" data-v="'+x+'">'+x+'x</button>').join('')+'</div>';
  else if(tab==='vol')h=rng('Volume do clipe','vol',0,2,.05,c.vol,'')+'<div class="row"><button data-a="mute">Silenciar</button></div>';
  else if(tab==='fil')h='<div class="row">'+Object.keys(FIL).map(k=>'<button class="chip'+(c.f===k?' on':'')+'" data-a="fil" data-v="'+k+'">'+k+'</button>').join('')+'</div>'+rng('Brilho','b',50,150,1,c.b,'%')+rng('Contraste','c',50,150,1,c.c,'%')+rng('Saturação','s',0,200,1,c.s,'%');
@@ -110,7 +111,7 @@ function renderPanel(){var c=cl(),h='';
  else if(tab==='cap'){var supported=!!(window.SpeechRecognition||window.webkitSpeechRecognition);h='<div class="emp">Gere legendas falando o áudio do vídeo. O reconhecimento depende do navegador/serviço de voz e de conexão com a internet; se não estiver disponível, importe um arquivo .SRT.</div><label>Idioma do reconhecimento</label><select id="caplang" style="width:100%;padding:10px;background:#12141d;color:white;border:1px solid var(--ln);border-radius:10px"><option value="pt-BR">Português (Brasil)</option><option value="en-US">Inglês</option><option value="es-ES">Espanhol</option></select><div class="row"><button class="pill pr" data-a="capstart" '+(speechOn?'disabled':'')+'>● Gerar legendas automáticas</button><button class="pill" data-a="capstop" '+(!speechOn?'disabled':'')+'>Parar</button><button class="pill" data-a="srtin">Importar SRT</button><button class="pill" data-a="srtout">Exportar SRT</button></div><div class="emp">'+(supported?'Reconhecimento de voz disponível neste navegador.':'Este WebView pode não oferecer reconhecimento de voz. Use Importar SRT se o botão não iniciar.')+'</div>'+T.map(t=>'<div class="tx"><input type="text" data-x="'+t.id+'" data-k="t" value="'+esc(t.t)+'" placeholder="Legenda"><div class="g2"><div><label>Início (s)</label><input type="number" step="0.1" data-x="'+t.id+'" data-k="s" data-n="1" value="'+t.s.toFixed(1)+'"></div><div><label>Fim (s)</label><input type="number" step="0.1" data-x="'+t.id+'" data-k="e" data-n="1" value="'+t.e.toFixed(1)+'"></div></div><div class="row"><button class="bad" data-a="delt" data-id="'+t.id+'">Remover legenda</button></div></div>').join('')}' 
  else if(tab==='mus')h=M?'<div class="emp" style="padding-top:0">🎵 '+esc(M.name)+'</div><label>Volume da música<b></b></label><input type="range" min="0" max="1" step="0.05" data-m="vol" value="'+M.vol+'"><div class="row"><button class="bad" data-a="rmm">Remover música</button></div>':'<div class="row"><button data-a="addm">🎵 Escolher música</button></div><div class="emp">A música toca junto com o vídeo, a partir do início.</div>';
  $('pn').innerHTML=h}
-function renderTabs(){$('tabs').innerHTML=[['cut','✂ Cortar'],['ratio','▣ Proporção'],['cap','CC Legendas'],['spd','⏩ Velocidade'],['vol','🔊 Volume'],['fil','🎨 Filtros'],['txt','🔤 Texto'],['mus','🎵 Música']].map(t=>'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>').join('')}
+function renderTabs(){$('tabs').innerHTML=[['cut','✂ Cortar'],['ratio','▣ Proporção'],['adjust','↗ Enquadrar'],['cap','CC Legendas'],['spd','⏩ Velocidade'],['vol','🔊 Volume'],['fil','🎨 Filtros'],['txt','🔤 Texto'],['mus','🎵 Música']].map(t=>'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>').join('')}
 function renderAll(){recompute();renderTl();renderTabs();renderPanel();if(cur>=C.length)cur=Math.max(0,C.length-1);if(C.length&&!playing)seek(Math.min(tNow,TOT))}
 function exportV(){if(!C.length){alert('Importe um vídeo primeiro.');return}
  if(!window.MediaRecorder){alert('Seu navegador não suporta exportação.');return}
@@ -130,7 +131,7 @@ document.addEventListener('click',e=>{var b=e.target.closest('[data-a]');if(!b)r
  else if(a==='pp'){if(playing)stop();else play(tNow>=TOT-.05?0:tNow)}
  else if(a==='sel'){sel=b.dataset.id;var j=C.findIndex(x=>x.id===sel);if(playing)stop();seek(st[j]);renderTl();renderPanel()}
  else if(a==='tab'){tab=v;renderTabs();renderPanel()}
- else if(a==='ratio'){ratio=v;var dims={'9:16':[1080,1920],'16:9':[1920,1080],'1:1':[1080,1080],'4:5':[1080,1350],'4:3':[1440,1080]};cv.width=dims[v][0];cv.height=dims[v][1];renderPanel();draw()}
+ else if(a==='fit'&&c){c.fit=v;renderPanel();draw()}\n else if(a==='ratio'){ratio=v;var dims={'9:16':[1080,1920],'16:9':[1920,1080],'1:1':[1080,1080],'4:5':[1080,1350],'4:3':[1440,1080]};cv.width=dims[v][0];cv.height=dims[v][1];renderPanel();draw()}
  else if(a==='capstart'){startCaptions()}
  else if(a==='capstop'){stopCaptions()}
  else if(a==='srtin')$('fsrt').click()
