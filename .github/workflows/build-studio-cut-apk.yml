@@ -33,8 +33,10 @@ jobs:
       - name: Extract Android project
         run: |
           unzip -q Studio-Cut-Android-Projeto.zip -d extracted
-          PROJECT_DIR="$(find extracted -name settings.gradle -printf '%h\\n' | head -n 1)"
-          test -n "$PROJECT_DIR"
+          SETTINGS_FILE="$(find extracted -name settings.gradle -print -quit)"
+          test -n "$SETTINGS_FILE"
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+          echo "Android project: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Install Gradle
