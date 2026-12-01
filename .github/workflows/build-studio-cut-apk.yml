@@ -70,9 +70,10 @@ jobs:
           missing = [d for d in deps if d.split(":")[1] not in s]
           if missing:
               match = re.search(r"dependencies\s*\{", s)
-              if not match:
-                  raise SystemExit("Bloco dependencies não encontrado no Gradle do app.")
-              s = s[:match.end()] + "\n    " + "\n    ".join(missing) + s[match.end():]
+              if match:
+                  s = s[:match.end()] + "\n    " + "\n    ".join(missing) + s[match.end():]
+              else:
+                  s += "\n\ndependencies {\n    " + "\n    ".join(missing) + "\n}\n"
           if "compileOptions" not in s:
               android = re.search(r"android\s*\{", s)
               if android:
