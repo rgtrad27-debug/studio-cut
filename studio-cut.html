@@ -76,8 +76,8 @@ function actx(){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)()
 function mkEl(u){var v=document.createElement('video');v.src=u;v.preload='auto';v.playsInline=true;v.setAttribute('playsinline','');return v}
 function graph(c){if(!gr[c.id]){var a=actx(),s=a.createMediaElementSource(els[c.id]),g=a.createGain();s.connect(g);g.connect(a.destination);g.connect(MD);gr[c.id]=g}gr[c.id].gain.value=c.vol;return gr[c.id]}
 function setSize(v){var w=v.videoWidth,h=v.videoHeight;if(!w||!h)return;var k=Math.min(1,1280/Math.max(w,h));cv.width=Math.round(w*k/2)*2;cv.height=Math.round(h*k/2)*2}
-function addFiles(fl){Array.from(fl).forEach(f=>{var u=URL.createObjectURL(f),v=mkEl(u),id=uid();
- function fin(d){v.ontimeupdate=null;v.currentTime=0;C.push({id:id,name:f.name,url:u,dur:d,in:0,out:d,sp:1,vol:1,f:'Normal',b:100,c:100,s:100,zoom:100,px:50,py:50,fit:'cover'});els[id]=v;if(C.length===1)setSize(v);sel=id;renderAll()}
+function addFiles(fl){var files=Array.from(fl),base=window.StudioNative?Math.max(0,StudioNative.getPickedCount()-files.length): -1;files.forEach((f,fileIndex)=>{var u=URL.createObjectURL(f),v=mkEl(u),id=uid();
+ function fin(d){v.ontimeupdate=null;v.currentTime=0;C.push({id:id,name:f.name,url:u,nativeIndex:base+fileIndex,dur:d,in:0,out:d,sp:1,vol:1,f:'Normal',b:100,c:100,s:100,zoom:100,px:50,py:50,fit:'cover'});els[id]=v;if(C.length===1)setSize(v);sel=id;renderAll()}
  v.onloadedmetadata=()=>{if(isFinite(v.duration))fin(v.duration);else{v.currentTime=1e7;v.ontimeupdate=()=>fin(v.duration)}}})}
 function cloneClip(c){var n=Object.assign({},c,{id:uid()});els[n.id]=mkEl(c.url);return n}
 function begin(i,local){cur=i;var c=C[i],v=els[c.id];graph(c);C.forEach((x,j)=>{if(j!==i)els[x.id].pause()});v.playbackRate=c.sp;v.currentTime=c.in+(local||0)*c.sp;tNow=st[i]+(local||0);if(playing)v.play().catch(()=>{})}
@@ -116,6 +116,7 @@ function renderPanel(){var c=cl(),h='';
 function renderTabs(){$('tabs').innerHTML=[['cut','✂ Cortar'],['ratio','▣ Proporção'],['adjust','↗ Enquadrar'],['cap','CC Legendas'],['spd','⏩ Velocidade'],['vol','🔊 Volume'],['fil','🎨 Filtros'],['txt','🔤 Texto'],['mus','🎵 Música']].map(t=>'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>').join('')}
 function renderAll(){recompute();renderTl();renderTabs();renderPanel();if(cur>=C.length)cur=Math.max(0,C.length-1);if(C.length&&!playing)seek(Math.min(tNow,TOT))}
 function exportV(){if(!C.length){alert('Importe um vídeo primeiro.');return}
+ if(window.StudioNative){var current=cl()||C[0],nativeIndex=Number(current.nativeIndex);if(!Number.isInteger(nativeIndex)||nativeIndex<0){alert('Este clipe não está vinculado ao arquivo original. Importe-o novamente.');return}if(playing)stop();$('ov').innerHTML='<div class="ovb"><h2 style="margin:0">Exportando MP4 nativo…</h2><p style="color:var(--mu);font-size:13px">O Android está processando o vídeo. Mantenha o Studio Cut aberto.</p><div class="bar"><i id="nativeBar"></i></div><p id="nativePct">Preparando codificação…</p><button class="pill" data-a="cexp">Cancelar</button></div>';$('ov').classList.remove('hide');StudioNative.exportVideo(nativeIndex,current.in,current.out);return}
  if(!window.MediaRecorder){alert('Seu navegador não suporta exportação.');return}
  actx();stop();E=true;chunks=[];
  mt=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
@@ -128,6 +129,10 @@ function exportV(){if(!C.length){alert('Importe um vídeo primeiro.');return}
  $('ov').innerHTML='<div class="ovb"><h2 style="margin:0">Exportando…</h2><p style="color:var(--mu);font-size:13px">Mantenha esta tela aberta até terminar.</p><div class="bar"><i></i></div><button class="pill" data-a="cexp">Cancelar</button></div>';$('ov').classList.remove('hide');
  seek(0);setTimeout(()=>play(0),250)}
 function endExport(){E=false;if(rec&&rec.state!=='inactive')setTimeout(()=>rec.stop(),300)}
+window.onNativeExportStarted=function(){var p=$('nativePct');if(p)p.textContent='Codificando vídeo no Android…'};
+window.onNativeExportProgress=function(v){var b=$('nativeBar'),p=$('nativePct');if(b)b.style.width=Math.max(0,Math.min(100,v))+'%';if(p)p.textContent='Processando: '+Math.max(0,Math.min(100,v))+'%'};
+window.onNativeExportComplete=function(where){$('ov').innerHTML='<div class="ovb"><h2 style="margin:0">MP4 exportado ✅</h2><p style="color:var(--mu)">O vídeo foi processado pelo motor nativo do Android e salvo em:</p><b>'+where+'</b><p><button class="pill pr" data-a="cov">Concluir</button></p></div>'};
+window.onNativeExportError=function(message){$('ov').innerHTML='<div class="ovb"><h2 style="margin:0">Não foi possível exportar</h2><p style="color:var(--bad)">'+String(message).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})+'</p><button class="pill" data-a="cov">Fechar</button></div>';$('ov').classList.remove('hide')};
 document.addEventListener('click',e=>{var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,v=b.dataset.v,c=cl(),i=c?C.indexOf(c):-1;
  if(a==='addv')$('fv').click();else if(a==='addm')$('fa').click();
  else if(a==='pp'){if(playing)stop();else play(tNow>=TOT-.05?0:tNow)}
@@ -151,7 +156,7 @@ document.addEventListener('click',e=>{var b=e.target.closest('[data-a]');if(!b)r
  else if(a==='delt'){T=T.filter(t=>t.id!==b.dataset.id);renderPanel()}
  else if(a==='rmm'){M.el.pause();M=null;renderPanel()}
  else if(a==='exp')exportV();
- else if(a==='cexp'){E=false;if(rec){rec.keep=false;if(rec.state!=='inactive')rec.stop()}stop();$('ov').classList.add('hide')}
+ else if(a==='cexp'){if(window.StudioNative){StudioNative.cancelExport()}else{E=false;if(rec){rec.keep=false;if(rec.state!=='inactive')rec.stop()}stop();$('ov').classList.add('hide')}}
  else if(a==='cov')$('ov').classList.add('hide')});
 document.addEventListener('input',e=>{var t=e.target,d=t.dataset;
  if(t.id==='sk'){drag=true;if(playing)stop();seek(+t.value);clearTimeout(window._dg);window._dg=setTimeout(()=>drag=false,400);return}
