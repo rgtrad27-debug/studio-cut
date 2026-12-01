@@ -35,9 +35,10 @@ jobs:
       - name: Extract and patch Android project
         run: |
           unzip -q Studio-Cut-Android-Projeto.zip -d extracted
-          SETTINGS_FILE="$(find extracted -name settings.gradle -print -quit)"
+          SETTINGS_FILE="$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1)"
           test -n "$SETTINGS_FILE"
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+          mkdir -p "$PROJECT_DIR/app/src/main/java/com/studiocut/android"
           mkdir -p "$PROJECT_DIR/app/src/main/res/drawable"
           cp android-fixes/MainActivity.java "$PROJECT_DIR/app/src/main/java/com/studiocut/android/MainActivity.java"
           cp android-fixes/AndroidManifest.xml "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
@@ -46,6 +47,39 @@ jobs:
           cp studio-cut.html "$PROJECT_DIR/app/src/main/assets/index.html"
           echo "Android project: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Add native Media3 editing engine
+        run: |
+          python3 - "$PROJECT_DIR" <<'PY'
+          from pathlib import Path
+          import re, sys
+          root = Path(sys.argv[1])
+          groovy = root / "app" / "build.gradle"
+          kotlin = root / "app" / "build.gradle.kts"
+          gradle = groovy if groovy.exists() else kotlin
+          if not gradle.exists():
+              raise SystemExit("Arquivo Gradle do módulo app não encontrado.")
+          s = gradle.read_text()
+          deps = [
+              'implementation "androidx.media3:media3-transformer:1.11.1"',
+              'implementation "androidx.media3:media3-effect:1.11.1"',
+              'implementation "androidx.media3:media3-common:1.11.1"',
+          ]
+          if gradle.suffix == ".kts":
+              deps = [x.replace('implementation "', 'implementation("')[:-1] + '")' for x in deps]
+          missing = [d for d in deps if d.split(":")[1] not in s]
+          if missing:
+              match = re.search(r"dependencies\s*\{", s)
+              if not match:
+                  raise SystemExit("Bloco dependencies não encontrado no Gradle do app.")
+              s = s[:match.end()] + "\n    " + "\n    ".join(missing) + s[match.end():]
+          if "compileOptions" not in s:
+              android = re.search(r"android\s*\{", s)
+              if android:
+                  s = s[:android.end()] + "\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_1_8\n        targetCompatibility JavaVersion.VERSION_1_8\n    }" + s[android.end():]
+          gradle.write_text(s)
+          print("Dependências Media3 adicionadas em", gradle)
+          PY
 
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
