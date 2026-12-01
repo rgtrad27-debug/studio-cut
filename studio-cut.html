@@ -22,11 +22,13 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:p
 .ctl{display:flex;align-items:center;gap:10px;margin:10px 0}
 #pp{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));font-size:18px;flex:none}
 #sk{flex:1;accent-color:var(--ac2)}#tm{font-size:12px;color:var(--mu);min-width:92px;text-align:right}
-.tl{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:10px;overflow-x:auto;min-height:78px}
-.trk{position:relative;display:flex;gap:4px;width:max-content;min-width:100%}
-.blk{height:56px;border-radius:10px;background:linear-gradient(135deg,#2c2f4d,#1f2340);border:2px solid transparent;padding:6px 8px;text-align:left;overflow:hidden;flex:none}
-.blk.on{border-color:var(--ac2)}.blk b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blk small{color:var(--mu);font-size:11px}
-#ph{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff;box-shadow:0 0 6px #fff;pointer-events:none}
+.tl{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:10px;overflow-x:auto;min-height:120px}
+.trackrow{display:flex;align-items:center;gap:8px;min-height:38px;margin:4px 0;position:relative}.trackname{width:58px;flex:none;color:var(--mu);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px}.trk{position:relative;display:flex;gap:4px;width:max-content;min-width:100%;align-items:center;min-height:36px}
+.blk{height:34px;border-radius:8px;background:linear-gradient(135deg,#2c2f4d,#1f2340);border:2px solid transparent;padding:4px 8px;text-align:left;overflow:hidden;flex:none;min-width:34px}
+.blk.on{border-color:var(--ac2)}.blk b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blk small{color:var(--mu);font-size:10px}
+.audio-block{height:27px;border-radius:7px;background:repeating-linear-gradient(135deg,#087d77,#087d77 6px,#07544f 6px,#07544f 12px);border:1px solid #00e0c6;color:#eafffc;font-size:11px;padding:5px 9px;overflow:hidden;white-space:nowrap;flex:none}
+.text-block{height:27px;border-radius:7px;background:linear-gradient(90deg,#8a5b19,#c58b2c);border:1px solid #ffd27b;color:#fff;font-size:10px;padding:5px 7px;overflow:hidden;white-space:nowrap;position:absolute;top:4px;min-width:28px}
+#ph{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;box-shadow:0 0 6px #fff;pointer-events:none;z-index:5}
 .emp{color:var(--mu);font-size:13px;padding:14px 4px}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0 8px}
 .tabs button{flex:none;padding:9px 14px;border-radius:14px;background:var(--pn);color:var(--mu);font-size:13px;font-weight:600}.tabs button.on{background:var(--ac);color:#fff}
@@ -93,10 +95,10 @@ function loop(){requestAnimationFrame(loop);
   tNow=Math.max(st[cur],Math.min(st[cur]+len(c),st[cur]+(v.currentTime-c.in)/c.sp));
   if(v.currentTime>=c.out-.04||v.ended){if(cur<C.length-1)begin(cur+1,0);else{tNow=TOT;stop()}}}
  draw();ui()}
-function pos(t){if(!C.length)return 0;var i=idxAt(t),x=0;for(var j=0;j<i;j++)x+=bw(C[j])+4;return x+Math.min(1,(t-st[i])/(len(C[i])||1))*bw(C[i])}
+function pos(t){if(!C.length)return Math.max(0,t*40);var i=idxAt(t),x=0;for(var j=0;j<i;j++)x+=bw(C[j])+4;return x+Math.min(1,(t-st[i])/(len(C[i])||1))*bw(C[i])}
 function ui(){$('tm').textContent=fmt(tNow)+' / '+fmt(TOT);if(!drag){$('sk').max=TOT||1;$('sk').value=tNow}var p=$('ph');if(p)p.style.left=pos(tNow)+'px';
  if(E){var b=document.querySelector('#ov .bar i');if(b)b.style.width=Math.min(100,tNow/(TOT||1)*100)+'%'}}
-function renderTl(){recompute();$('tl').innerHTML=C.length?'<div class="trk">'+C.map(c=>'<button class="blk'+(c.id===sel?' on':'')+'" data-a="sel" data-id="'+c.id+'" style="width:'+bw(c)+'px"><b>'+esc(c.name)+'</b><small>'+len(c).toFixed(1)+'s · '+(+c.sp.toFixed(2))+'x</small></button>').join('')+'<i id="ph"></i></div>':'<div class="emp">Nenhum clipe. Toque em “＋ Vídeo” para importar.</div>'}
+function renderTl(){recompute();var width=Math.max(220,TOT*40+8),video=C.length?'<div class="trackrow"><span class="trackname">VÍDEO</span><div class="trk">'+C.map(c=>'<button class="blk'+(c.id===sel?' on':'')+'" data-a="sel" data-id="'+c.id+'" style="width:'+bw(c)+'px"><b>'+esc(c.name)+'</b><small>'+len(c).toFixed(1)+'s · '+(+c.sp.toFixed(2))+'x</small></button>').join('')+'</div></div>':'<div class="emp">Nenhum clipe. Toque em “＋ Vídeo” para importar.</div>';var audio='<div class="trackrow"><span class="trackname">ÁUDIO</span><div class="trk" style="width:'+width+'px;min-width:'+width+'px">'+(M?'<div class="audio-block" style="width:'+Math.max(60,TOT*40)+'px">♫ '+esc(M.name)+'</div>':'<div class="emp" style="padding:7px">+ Música pela aba Música</div>')+'</div></div>';var captions='<div class="trackrow"><span class="trackname">TEXTO / CC</span><div class="trk" style="width:'+width+'px;min-width:'+width+'px;height:36px">'+T.map(t=>'<button class="text-block" data-a="seektext" data-id="'+t.id+'" title="'+esc(t.t)+'" style="left:'+(t.s*40)+'px;width:'+Math.max(32,(t.e-t.s)*40)+'px">'+esc(t.t)+'</button>').join('')+'</div></div>';var html=video+audio+captions;$('tl').innerHTML='<div style="position:relative;width:max-content;min-width:100%">'+html+'<i id="ph" style="left:'+pos(tNow)+'px;top:0;bottom:0"></i></div>'}
 var rng=(l,k,mn,mx,s,v,u)=>'<label>'+l+'<b id="v_'+k+'">'+(+v).toFixed(s<1?2:0)+(u||'')+'</b></label><input type="range" data-c="'+k+'" min="'+mn+'" max="'+mx+'" step="'+s+'" value="'+v+'">';
 function renderPanel(){var c=cl(),h='';
  var need=['cut','spd','vol','fil','adjust'].includes(tab);
@@ -129,7 +131,7 @@ function endExport(){E=false;if(rec&&rec.state!=='inactive')setTimeout(()=>rec.s
 document.addEventListener('click',e=>{var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,v=b.dataset.v,c=cl(),i=c?C.indexOf(c):-1;
  if(a==='addv')$('fv').click();else if(a==='addm')$('fa').click();
  else if(a==='pp'){if(playing)stop();else play(tNow>=TOT-.05?0:tNow)}
- else if(a==='sel'){sel=b.dataset.id;var j=C.findIndex(x=>x.id===sel);if(playing)stop();seek(st[j]);renderTl();renderPanel()}
+ else if(a==='sel'){sel=b.dataset.id;var j=C.findIndex(x=>x.id===sel);if(playing)stop();seek(st[j]);renderTl();renderPanel()}else if(a==='seektext'){var tx=T.find(x=>x.id===b.dataset.id);if(tx){if(playing)stop();seek(tx.s);tab='txt';renderTabs();renderPanel()}}
  else if(a==='tab'){tab=v;renderTabs();renderPanel()}
  else if(a==='fit'&&c){c.fit=v;renderPanel();draw()}
  else if(a==='ratio'){ratio=v;var dims={'9:16':[1080,1920],'16:9':[1920,1080],'1:1':[1080,1080],'4:5':[1080,1350],'4:3':[1440,1080]};cv.width=dims[v][0];cv.height=dims[v][1];renderPanel();draw()}
