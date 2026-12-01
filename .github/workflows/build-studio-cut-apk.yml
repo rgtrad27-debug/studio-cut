@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "Studio-Cut-Android-Projeto.zip"
+      - "android-fixes/**"
       - ".github/workflows/build-studio-cut-apk.yml"
   workflow_dispatch:
 
@@ -30,12 +31,16 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Extract Android project
+      - name: Extract and patch Android project
         run: |
           unzip -q Studio-Cut-Android-Projeto.zip -d extracted
           SETTINGS_FILE="$(find extracted -name settings.gradle -print -quit)"
           test -n "$SETTINGS_FILE"
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+          mkdir -p "$PROJECT_DIR/app/src/main/res/drawable"
+          cp android-fixes/MainActivity.java "$PROJECT_DIR/app/src/main/java/com/studiocut/android/MainActivity.java"
+          cp android-fixes/AndroidManifest.xml "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
+          cp android-fixes/ic_launcher.xml "$PROJECT_DIR/app/src/main/res/drawable/ic_launcher.xml"
           echo "Android project: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
