@@ -1,4 +1,4 @@
-name: Build Studio Cut APK
+name: Build RG Studio Editor APK
 
 on:
   push:
@@ -95,6 +95,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Studio-Cut-Android-APK
+          name: RG-Studio-Editor-Android-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
