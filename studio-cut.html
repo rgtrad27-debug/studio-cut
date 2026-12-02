@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#0c0d12">
 <title>Studio Cut</title>
 <style>
-:root{--bg:#0c0d12;--pn:#171923;--ln:#2a2e40;--tx:#eef0ff;--mu:#8e94b8;--ac:#7c5cff;--ac2:#00e0c6;--bad:#ff6b81;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,"Segoe UI",Roboto,system-ui,sans-serif}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:60}
-button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer}
+:root{--bg:#0c0d12;--pn:#171923;--ln:#2a2e40;--tx:#eef0ff;--mu:#8e94b8;--ac:#7c5cff;--ac2:#00e0c6;--bad:#ff6b81;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)\
+html{scroll-padding-top:env(safe-area-inset-top,0px)\
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent\
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,"Segoe UI",Roboto,system-ui,sans-serif\
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:60\
+button,input{font:inherit;color:inherit\button{border:0;background:none;cursor:pointer}
 #app{max-width:760px;margin:0 auto;padding:10px 12px 40px}
 .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .hd b{font-size:20px;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -121,7 +121,7 @@ function draw(){var W=cv.width,H=cv.height,c=C[cur];cx.fillStyle=c&&c.bgRemove?(
  else if(fx==='Bokeh'){cx.save();for(var bi=0;bi<18;bi++){var bx=(Math.sin(bi*91.7+tNow*.13)*.5+.5)*W,by=(Math.cos(bi*37.1+tNow*.09)*.5+.5)*H,br=8+(bi%5)*9;cx.beginPath();cx.arc(bx,by,br,0,Math.PI*2);cx.fillStyle='rgba(255,255,220,.16)';cx.fill()}cx.restore()}
  T.forEach(t=>{if(t.t&&tNow>=t.s&&tNow<=t.e){var fs=Math.max(24,Math.min(H*.075,(t.z/100*H)||H*.06)),p=Math.max(0,Math.min(1,(tNow-t.s)/Math.max(.15,Math.min(.8,(t.e-t.s)*.25)))),anim=t.anim||'Nenhuma',alpha=1,yy=H*t.y/100,xx=W*t.x/100,scale=1,txt=t.t;if(anim==='Surgir')alpha=p;else if(anim==='Deslizar'){alpha=p;yy+=(1-p)*H*.10}else if(anim==='Zoom')scale=.55+.45*p;else if(anim==='Quicar')scale=.65+.35*Math.sin(p*Math.PI/2);else if(anim==='Máquina de escrever')txt=t.t.slice(0,Math.max(1,Math.ceil(t.t.length*p)));cx.save();cx.globalAlpha=alpha;cx.translate(xx,yy);cx.scale(scale,scale);cx.font='800 '+fs+'px Inter,Arial,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=Math.max(3,fs/8);cx.strokeStyle='#000';cx.fillStyle=t.col;var maxW=W*.88,words=String(txt).split(/\\s+/),lines=[],line='';words.forEach(function(word){var test=line?line+' '+word:word;if(cx.measureText(test).width>maxW&&line){lines.push(line);line=word}else line=test});if(line)lines.push(line);lines=lines.flatMap(function(row){if(cx.measureText(row).width<=maxW)return[row];var parts=[],part='';Array.from(row).forEach(function(ch){if(part&&cx.measureText(part+ch).width>maxW){parts.push(part);part=ch}else part+=ch});if(part)parts.push(part);return parts});var lh=fs*1.16,totalH=lines.length*lh,top=Math.max(totalH/2+H*.025,Math.min(H-totalH/2-H*.025,yy));lines.forEach(function(row,j){var ly=(j-(lines.length-1)/2)*lh;cx.strokeText(row,0,ly,maxW);cx.fillText(row,0,ly,maxW)});cx.restore()}});
  S.forEach(o=>{if(tNow>=o.s&&tNow<=o.e){cx.save();var q=Math.max(0,Math.min(1,(tNow-o.s)/.35)),sa=o.anim==='Pulsar'?1+.12*Math.sin(tNow*7):o.anim==='Entrada'?.65+.35*q:1;cx.globalAlpha=o.anim==='Entrada'?q:1;cx.translate(W*o.x/100,H*o.y/100);cx.scale(sa,sa);cx.textAlign='center';cx.textBaseline='middle';cx.font=(o.size/100*H)+'px sans-serif';cx.shadowColor='rgba(0,0,0,.55)';cx.shadowBlur=12;cx.fillText(o.emoji,0,0);cx.restore()}})}
-function loop(){requestAnimationFrame(loop);
+function loop(){requestAnimationFrame(loop);updateBackgroundSegmentation();
  if(playing){var c=C[cur],v=c&&els[c.id];if(!c){stop();return}
   if(v.paused&&!v.seeking&&!v.ended)v.play().catch(()=>{});
   var localTime=Math.max(0,(v.currentTime-c.in)/c.sp),remaining=Math.max(0,len(c)-localTime),fadeIn=Math.max(0,+c.fadeIn||0),fadeOut=Math.max(0,+c.fadeOut||0),envelope=1;if(fadeIn>0)envelope=Math.min(envelope,Math.min(1,localTime/fadeIn));if(fadeOut>0)envelope=Math.min(envelope,Math.min(1,remaining/fadeOut));if(gr[c.id])gr[c.id].gain.value=Math.max(0,c.vol*envelope);tNow=Math.max(st[cur],Math.min(st[cur]+len(c),st[cur]+localTime));
