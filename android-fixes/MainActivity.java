@@ -297,11 +297,13 @@ public class MainActivity extends Activity {
         }
     }
 
-    private String saveToGallery(File source) throws Exception {
+    private String saveToGallery(File source) throws Exception { return saveToGallery(source, "video/mp4", ".mp4"); }
+
+    private String saveToGallery(File source, String mimeType, String extension) throws Exception {
         if (Build.VERSION.SDK_INT >= 29) {
             ContentValues values = new ContentValues();
-            values.put(MediaStore.Video.Media.DISPLAY_NAME, "Studio-Cut-" + System.currentTimeMillis() + ".mp4");
-            values.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
+            values.put(MediaStore.Video.Media.DISPLAY_NAME, "Studio-Cut-" + System.currentTimeMillis() + extension);
+            values.put(MediaStore.Video.Media.MIME_TYPE, mimeType);
             values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Studio Cut");
             values.put(MediaStore.Video.Media.IS_PENDING, 1);
             Uri target = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
@@ -319,7 +321,7 @@ public class MainActivity extends Activity {
         }
         File folder = new File(getExternalFilesDir(Environment.DIRECTORY_MOVIES), "Studio Cut");
         if (!folder.exists() && !folder.mkdirs()) throw new Exception("Não foi possível criar a pasta de vídeos.");
-        File target = new File(folder, source.getName());
+        File target = new File(folder, "Studio-Cut-" + System.currentTimeMillis() + extension);
         try (FileInputStream in = new FileInputStream(source); FileOutputStream out = new FileOutputStream(target)) {
             byte[] buffer = new byte[1024 * 1024]; int count;
             while ((count = in.read(buffer)) > 0) out.write(buffer, 0, count);
@@ -347,6 +349,27 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void askAi(String prompt) { runGemini(prompt == null ? "" : prompt); }
         @JavascriptInterface public void transcribeVideo(int index) { MainActivity.this.transcribeVideo(index); }
+        @JavascriptInterface public void saveExportBase64(String data, String mimeType, String extension) {
+            new Thread(() -> {
+                File temp = null;
+                try {
+                    if (data == null || data.isEmpty()) throw new Exception("O arquivo exportado está vazio.");
+                    byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+                    if (bytes.length < 1024) throw new Exception("O vídeo exportado parece incompleto.");
+                    String ext = ".webm".equalsIgnoreCase(extension) ? ".webm" : ".mp4";
+                    String mime = "video/webm".equalsIgnoreCase(mimeType) ? "video/webm" : "video/mp4";
+                    File dir = new File(getCacheDir(), "studio-cut-export"); if (!dir.exists() && !dir.mkdirs()) throw new Exception("Não foi possível preparar o arquivo.");
+                    temp = new File(dir, "export-" + System.currentTimeMillis() + ext);
+                    try (FileOutputStream out = new FileOutputStream(temp)) { out.write(bytes); }
+                    String location = saveToGallery(temp, mime, ext);
+                    js("window.onNativeBlobSaved && window.onNativeBlobSaved(" + org.json.JSONObject.quote(location) + ")");
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Vídeo salvo em Movies/Studio Cut", Toast.LENGTH_LONG).show());
+                } catch (Exception ex) {
+                    if (temp != null && temp.exists()) temp.delete();
+                    js("window.onNativeBlobSaveError && window.onNativeBlobSaveError(" + org.json.JSONObject.quote(ex.getMessage() == null ? "Não foi possível salvar o vídeo." : ex.getMessage()) + ")");
+                }
+            }, "StudioCut-Save").start();
+        }
         @JavascriptInterface public void exportVideo(int index, double startSeconds, double endSeconds) {
             runOnUiThread(() -> exportNative(index, startSeconds, endSeconds));
         }
