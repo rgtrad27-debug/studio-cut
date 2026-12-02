@@ -65,6 +65,33 @@ html,body{width:100%;min-height:100%;overscroll-behavior:none}body{touch-action:
 .bg-preview{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.bg-preview input[type=color]{width:54px;height:40px;border:1px solid #39415d;border-radius:10px;background:#0e121d;padding:3px}.bg-state{font-size:12px;color:#aab1ce;line-height:1.5;margin-top:9px}.gesture-tip{display:flex;gap:10px;align-items:center;border:1px solid #35415a;background:#111a27;padding:12px;border-radius:13px;margin:12px 0;color:#cbd5f5;font-size:12px;line-height:1.45}.gesture-tip strong{color:#42e5d0}
 @media(min-width:760px){#app{padding-top:22px}.stage{min-height:260px}#cv{max-height:52vh}.panel{min-height:170px}}
 @media(max-width:420px){.hd b{font-size:20px}.hd .pill{height:38px;padding:0 11px;font-size:12px}.trackname{width:52px}.tabs button{padding:9px 11px;font-size:12px}}
+
+/* Layout desktop: editor em três áreas com timeline fixa abaixo */
+@media(min-width:1100px){
+ html,body{height:100%;min-height:100%;overflow:hidden}
+ body{background:#0a0b10}
+ #app{width:100%;max-width:none;height:100dvh;min-height:680px;margin:0;padding:0 18px 16px;display:grid;grid-template-columns:176px minmax(420px,1fr) 300px;grid-template-rows:68px minmax(300px,1fr) minmax(205px,30vh);grid-template-areas:"head head head" "nav preview inspector" "timeline timeline timeline";gap:12px 14px}
+ .hd{grid-area:head;margin:0 -18px;padding:0 24px;border-bottom:1px solid #292d3e;background:#11131c;display:flex;align-items:center}
+ .hd b{font-size:22px}
+ .hd>div{display:flex;align-items:center;gap:8px}
+ .hd .pill{height:38px}
+ .tabs{grid-area:nav;display:flex;flex-direction:column;align-items:stretch;overflow:auto;margin:0;padding:12px 8px;border:1px solid #292e42;border-radius:17px;background:linear-gradient(180deg,#171a26,#11141d);gap:7px}
+ .tabs:before{content:"FERRAMENTAS";display:block;color:#737c9f;font-size:10px;font-weight:800;letter-spacing:1.5px;padding:7px 10px 12px}
+ .tabs button{width:100%;text-align:left;min-height:43px;padding:10px 13px;font-size:13px;border-radius:11px}
+ .player-dock{grid-area:preview;margin:0;padding:12px 16px 10px;display:flex;flex-direction:column;justify-content:center;min-width:0;min-height:0;background:linear-gradient(145deg,#151925,#0f121a);border:1px solid #292e42;border-radius:18px;box-shadow:0 10px 30px #0004}
+ .stage{width:100%;height:min(100%,calc(100% - 66px));min-height:0;max-height:none;display:flex;justify-content:center;align-items:center;border-radius:12px}
+ #cv{max-width:100%;max-height:100%;width:auto;height:auto}
+ .ctl{flex:none;width:100%;margin:10px 0 0;gap:12px}
+ .ctl input{flex:1}
+ .tl{grid-area:timeline;min-width:0;min-height:0;overflow:auto;margin:0;padding:12px 14px;border-radius:16px}
+ .panel{grid-area:inspector;min-width:0;min-height:0;overflow:auto;margin:0;padding:16px;border-radius:17px}
+ .panel:before{content:"AJUSTES DO CLIPE";display:block;color:#8e96b8;font-size:10px;font-weight:800;letter-spacing:1.3px;margin:0 0 12px}
+ .trackrow{min-width:max-content}
+}
+@media(min-width:1500px){
+ #app{grid-template-columns:190px minmax(520px,1fr) 330px;gap:14px 18px;padding-left:22px;padding-right:22px}
+ .hd{margin-left:-22px;margin-right:-22px;padding-left:28px;padding-right:28px}
+}
 </style>
 </head>
 <body>
