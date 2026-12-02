@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private final ArrayList<Uri> pickedUris = new ArrayList<>();
     private final Handler handler = new Handler();
     private Transformer transformer;
+    private volatile boolean transcriptionBusy = false;
     private File exportFile;
     private Runnable progressTask;
 
@@ -201,6 +202,31 @@ public class MainActivity extends Activity {
         js("window.onNativeAiError && window.onNativeAiError(" + org.json.JSONObject.quote(message) + ")");
     }
 
+    private void transcribeVideo(int index) {
+        if (transcriptionBusy) { notifyAiError("Já existe uma transcrição em andamento."); return; }
+        if (index < 0 || index >= pickedUris.size()) { notifyAiError("Não encontrei o vídeo original. Importe-o novamente."); return; }
+        transcriptionBusy = true; final Uri source = pickedUris.get(index);
+        new Thread(() -> { HttpURLConnection connection = null; try {
+            String apiKey = readAiKey(); if (apiKey.isEmpty()) throw new Exception("Configure sua chave Gemini na aba IA.");
+            long size; try (android.content.res.AssetFileDescriptor afd = getContentResolver().openAssetFileDescriptor(source, "r")) { size = afd == null ? -1 : afd.getLength(); }
+            if (size <= 0 || size > 50L*1024L*1024L) throw new Exception("O vídeo precisa ter até 50 MB para a transcrição automática.");
+            byte[] video; try (InputStream in=getContentResolver().openInputStream(source); ByteArrayOutputStream b=new ByteArrayOutputStream()) { if(in==null) throw new Exception("Não foi possível ler o vídeo."); byte[] buf=new byte[65536]; int n; while((n=in.read(buf))!=-1)b.write(buf,0,n); video=b.toByteArray(); }
+            connection=(HttpURLConnection)new URL("https://generativelanguage.googleapis.com/upload/v1beta/files").openConnection(); connection.setRequestMethod("POST"); connection.setDoOutput(true); connection.setConnectTimeout(30000); connection.setReadTimeout(60000);
+            connection.setRequestProperty("x-goog-api-key",apiKey); connection.setRequestProperty("X-Goog-Upload-Protocol","resumable"); connection.setRequestProperty("X-Goog-Upload-Command","start"); connection.setRequestProperty("X-Goog-Upload-Header-Content-Length",String.valueOf(video.length)); connection.setRequestProperty("X-Goog-Upload-Header-Content-Type","video/mp4"); connection.setRequestProperty("Content-Type","application/json");
+            byte[] meta=new org.json.JSONObject().put("file",new org.json.JSONObject().put("display_name","StudioCut-"+System.currentTimeMillis())).toString().getBytes(StandardCharsets.UTF_8); try(OutputStream out=connection.getOutputStream()){out.write(meta);}
+            int status=connection.getResponseCode(); if(status<200||status>=300)throw new Exception("Falha ao iniciar envio do vídeo (HTTP "+status+")."); String upload=connection.getHeaderField("X-Goog-Upload-URL"); connection.disconnect(); connection=null; if(upload==null||upload.isEmpty())throw new Exception("O serviço não forneceu o endereço de envio.");
+            connection=(HttpURLConnection)new URL(upload).openConnection(); connection.setRequestMethod("POST"); connection.setDoOutput(true); connection.setConnectTimeout(30000); connection.setReadTimeout(180000); connection.setRequestProperty("Content-Length",String.valueOf(video.length)); connection.setRequestProperty("X-Goog-Upload-Offset","0"); connection.setRequestProperty("X-Goog-Upload-Command","upload, finalize"); try(OutputStream out=connection.getOutputStream()){out.write(video);}
+            status=connection.getResponseCode(); InputStream fs=status>=200&&status<300?connection.getInputStream():connection.getErrorStream(); String ft=readStream(fs); if(status<200||status>=300)throw new Exception("Falha ao enviar vídeo (HTTP "+status+"): "+ft); org.json.JSONObject fj=new org.json.JSONObject(ft); if(fj.has("file"))fj=fj.getJSONObject("file"); String uri=fj.optString("uri",""),mime=fj.optString("mimeType","video/mp4"); if(uri.isEmpty())throw new Exception("O serviço não confirmou o arquivo enviado."); connection.disconnect(); connection=null;
+            connection=(HttpURLConnection)new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent").openConnection(); connection.setRequestMethod("POST"); connection.setDoOutput(true); connection.setConnectTimeout(30000); connection.setReadTimeout(240000); connection.setRequestProperty("Content-Type","application/json; charset=utf-8"); connection.setRequestProperty("x-goog-api-key",apiKey);
+            String prompt="Transcreva todas as falas audíveis deste vídeo. Detecte automaticamente o idioma falado. Não use microfone nem invente falas. Responda somente JSON válido: {\"language\":\"idioma\",\"segments\":[{\"start\":0.0,\"end\":2.5,\"text\":\"fala exata\"}]}. Tempos em segundos sincronizados com o vídeo. Divida em trechos curtos. Se não houver fala, segments vazio.";
+            org.json.JSONArray parts=new org.json.JSONArray().put(new org.json.JSONObject().put("text",prompt)).put(new org.json.JSONObject().put("file_data",new org.json.JSONObject().put("mime_type",mime).put("file_uri",uri)));
+            org.json.JSONObject body=new org.json.JSONObject().put("contents",new org.json.JSONArray().put(new org.json.JSONObject().put("role","user").put("parts",parts))).put("generationConfig",new org.json.JSONObject().put("responseMimeType","application/json").put("maxOutputTokens",8192)); try(OutputStream out=connection.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}
+            status=connection.getResponseCode(); String rt=readStream(status>=200&&status<300?connection.getInputStream():connection.getErrorStream()); if(status<200||status>=300)throw new Exception("Gemini não conseguiu transcrever (HTTP "+status+"): "+rt);
+            org.json.JSONObject response=new org.json.JSONObject(rt); org.json.JSONArray candidates=response.optJSONArray("candidates"); if(candidates==null||candidates.length()==0)throw new Exception("A IA não retornou transcrição."); String answer=candidates.getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).optString("text","").trim();
+            if(answer.startsWith("```")){int first=answer.indexOf("\n"); if(first>=0)answer=answer.substring(first+1); int last=answer.lastIndexOf("```"); if(last>=0)answer=answer.substring(0,last).trim();} org.json.JSONObject parsed=new org.json.JSONObject(answer); js("window.onNativeTranscriptResult && window.onNativeTranscriptResult("+org.json.JSONObject.quote(parsed.toString())+")");
+        } catch(Exception ex){notifyAiError(ex.getMessage()==null?"Falha ao transcrever o áudio do vídeo.":ex.getMessage());} finally{if(connection!=null)connection.disconnect();transcriptionBusy=false;} }, "StudioCut-Transcription").start();
+    }
+    private String readStream(InputStream stream) throws Exception { if(stream==null)return ""; StringBuilder b=new StringBuilder(); try(BufferedReader r=new BufferedReader(new InputStreamReader(stream,StandardCharsets.UTF_8))){String line;while((line=r.readLine())!=null)b.append(line);}return b.toString(); }
     private void exportNative(int index, double startSeconds, double endSeconds) {
         if (transformer != null) { notifyError("Já existe uma exportação em andamento."); return; }
         if (index < 0 || index >= pickedUris.size()) {
@@ -309,6 +335,7 @@ public class MainActivity extends Activity {
             catch (Exception ex) { notifyAiError(ex.getMessage() == null ? "Não foi possível proteger a chave." : ex.getMessage()); }
         }
         @JavascriptInterface public void askAi(String prompt) { runGemini(prompt == null ? "" : prompt); }
+        @JavascriptInterface public void transcribeVideo(int index) { MainActivity.this.transcribeVideo(index); }
         @JavascriptInterface public void exportVideo(int index, double startSeconds, double endSeconds) {
             runOnUiThread(() -> exportNative(index, startSeconds, endSeconds));
         }
