@@ -44,7 +44,7 @@ jobs:
           cp android-fixes/MainActivity.java "$PROJECT_DIR/app/src/main/java/com/studiocut/android/MainActivity.java"
           cp android-fixes/AndroidManifest.xml "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
           cp android-fixes/ic_launcher.xml "$PROJECT_DIR/app/src/main/res/drawable/ic_launcher.xml"
-          cp android-fixes/ic_launcher.png "$PROJECT_DIR/app/src/main/res/drawable-nodpi/ic_launcher_bitmap.png"
+          cp android-fixes/ic_launcher.jpg "$PROJECT_DIR/app/src/main/res/drawable-nodpi/ic_launcher_bitmap.jpg"
           mkdir -p "$PROJECT_DIR/app/src/main/assets"
           cp studio-cut.html "$PROJECT_DIR/app/src/main/assets/index.html"
           echo "Android project: $PROJECT_DIR"
