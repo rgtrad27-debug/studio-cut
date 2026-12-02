@@ -254,7 +254,7 @@ document.addEventListener('click',e=>{var b=e.target.closest('[data-a]');if(!b)r
  else if(a==='previewfx'&&c){if(playing)stop();recompute();seek(st[i]);play(st[i])}
  else if(a==='addt'){var s0=Math.min(tNow,Math.max(0,TOT-.5));T.push({id:uid(),t:'Seu texto',s:s0,e:Math.min(TOT||s0+3,s0+3),x:50,y:80,z:8,col:'#ffffff'});renderPanel()}
  else if(a==='delt'){T=T.filter(t=>t.id!==b.dataset.id);renderPanel()}
- else if(a==='rmm'){if(M){M.el.pause();if(M.url)URL.revokeObjectURL(M.url);A=A.filter(x=>x!==M);M=A[0]||null;renderAll()}}
+ else if(a==='rmm'){if(M){M.el.pause();A=A.filter(x=>x!==M);M=A[0]||null;renderAll()}}
  else if(a==='muscursor'&&M){M.offset=Math.max(0,Math.min(TOT,tNow));renderAll()}
  else if(a==='musstart0'&&M){M.offset=0;renderAll()}
  else if(a==='musfadein'&&M){M.fadeIn=1.5;renderPanel()}
