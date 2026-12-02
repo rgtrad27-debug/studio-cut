@@ -195,11 +195,11 @@ function renderPanel(){var c=cl(),h='';
  $('pn').innerHTML=h}
 function renderTabs(){$('tabs').innerHTML=[['cut','✂ Cortar'],['bg','✂ Fundo IA'],['trans','🔀 Transições'],['ratio','▣ Proporção'],['adjust','↗ Enquadrar'],['cap','CC Legendas'],['spd','⏩ Velocidade'],['vol','🔊 Volume'],['fil','🎨 Efeitos'],['stick','😊 Adesivos'],['txt','🔤 Texto'],['ai','✦ IA']].map(t=>'<button data-a="tab" data-v="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>').join('')}
 function renderAll(){recompute();renderTl();renderTabs();renderPanel();if(cur>=C.length)cur=Math.max(0,C.length-1);if(C.length&&!playing)seek(Math.min(tNow,TOT))}
-function exportV(){if(!C.length){alert('Importe um vídeo primeiro.');return}
+async function exportV(){if(!C.length){alert('Importe um vídeo primeiro.');return}
  var current=cl()||C[0],nativeIndex=Number(current.nativeIndex),canNative=window.StudioNative&&C.length===1&&T.length===0&&A.length===0&&!M&&current.sp===1&&current.vol===1&&!originalMuted&&current.f==='Normal'&&current.b===100&&current.c===100&&current.s===100&&current.zoom===100&&current.px===50&&current.py===50&&current.fit==='cover'&&ratio==='16:9';
  if(canNative&&Number.isInteger(nativeIndex)&&nativeIndex>=0){if(playing)stop();$('ov').innerHTML='<div class="ovb"><h2 style="margin:0">Exportando MP4 nativo…</h2><p style="color:var(--mu);font-size:13px">Motor Media3: exportação do trecho selecionado, com corte inicial e final. Para projetos com filtros, texto, música ou vários clipes, o Studio Cut mantém o exportador atual.</p><div class="bar"><i id="nativeBar"></i></div><p id="nativePct">Preparando codificação…</p><button class="pill" data-a="cexp">Cancelar</button></div>';$('ov').classList.remove('hide');StudioNative.exportVideo(nativeIndex,current.in,current.out);return}
  if(!window.MediaRecorder){alert('Seu navegador não suporta exportação.');return}
- actx();stop();E=true;chunks=[];
+ var exportAudioContext=actx();if(exportAudioContext.state!=='running'){try{await exportAudioContext.resume()}catch(e){alert('Não foi possível ativar o áudio para exportação: '+e.message);return}}stop();E=true;chunks=[];
  mt=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
  var s=cv.captureStream(30);MD.stream.getAudioTracks().forEach(t=>s.addTrack(t));
  rec=new MediaRecorder(s,mt?{mimeType:mt,videoBitsPerSecond:8e6}:{});
