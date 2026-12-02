@@ -11,6 +11,22 @@ import android.os.Handler;
 import android.provider.MediaStore;
 import android.webkit.*;
 import android.widget.Toast;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+import android.content.SharedPreferences;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -25,6 +41,8 @@ import androidx.media3.transformer.Transformer;
 
 public class MainActivity extends Activity {
     private static final int PICK_FILES = 4102;
+    private static final String AI_KEY_ALIAS = "StudioCutGeminiApiKey";
+    private static final String AI_PREFS = "studio_cut_secure_settings";
     private ValueCallback<Uri[]> pendingFiles;
     private WebView editor;
     private final ArrayList<Uri> pickedUris = new ArrayList<>();
@@ -87,6 +105,100 @@ public class MainActivity extends Activity {
 
     private void notifyError(String message) {
         js("window.onNativeExportError && window.onNativeExportError(" + org.json.JSONObject.quote(message) + ")");
+    }
+
+
+    // Chave da IA criptografada com AES-GCM usando chave não exportável do Android Keystore.
+    private SecretKey getAiSecretKey() throws Exception {
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        if (store.containsAlias(AI_KEY_ALIAS)) return (SecretKey) store.getKey(AI_KEY_ALIAS, null);
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(AI_KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build());
+        return generator.generateKey();
+    }
+
+    private void storeAiKey(String value) throws Exception {
+        if (value == null || value.trim().isEmpty()) throw new Exception("A chave Gemini está vazia.");
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, getAiSecretKey());
+        byte[] encrypted = cipher.doFinal(value.trim().getBytes(StandardCharsets.UTF_8));
+        String packed = Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP) + "." +
+                Base64.encodeToString(encrypted, Base64.NO_WRAP);
+        getSharedPreferences(AI_PREFS, MODE_PRIVATE).edit().putString("gemini_key", packed).apply();
+    }
+
+    private String readAiKey() throws Exception {
+        String packed = getSharedPreferences(AI_PREFS, MODE_PRIVATE).getString("gemini_key", "");
+        if (packed.isEmpty()) return "";
+        String[] parts = packed.split("\\.", 2);
+        if (parts.length != 2) throw new Exception("A chave Gemini salva está inválida. Salve novamente.");
+        byte[] iv = Base64.decode(parts[0], Base64.NO_WRAP);
+        byte[] data = Base64.decode(parts[1], Base64.NO_WRAP);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, getAiSecretKey(), new GCMParameterSpec(128, iv));
+        return new String(cipher.doFinal(data), StandardCharsets.UTF_8);
+    }
+
+    private void runGemini(String prompt) {
+        String apiKey;
+        try { apiKey = readAiKey(); }
+        catch (Exception ex) { notifyAiError("Não foi possível ler a chave protegida: " + ex.getMessage()); return; }
+        if (apiKey.isEmpty()) { notifyAiError("Configure sua chave Gemini na aba IA."); return; }
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL endpoint = new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent");
+                connection = (HttpURLConnection) endpoint.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(20000);
+                connection.setReadTimeout(90000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                connection.setRequestProperty("x-goog-api-key", apiKey);
+                org.json.JSONArray parts = new org.json.JSONArray().put(new org.json.JSONObject().put("text", prompt));
+                org.json.JSONArray contents = new org.json.JSONArray().put(new org.json.JSONObject()
+                        .put("role", "user").put("parts", parts));
+                org.json.JSONObject body = new org.json.JSONObject().put("contents", contents)
+                        .put("generationConfig", new org.json.JSONObject().put("maxOutputTokens", 1400));
+                byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
+                try (OutputStream out = connection.getOutputStream()) { out.write(payload); }
+                int status = connection.getResponseCode();
+                InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
+                StringBuilder response = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                    String line; while ((line = reader.readLine()) != null) response.append(line);
+                }
+                org.json.JSONObject json = new org.json.JSONObject(response.toString());
+                if (status < 200 || status >= 300) {
+                    String message = json.optJSONObject("error") == null ? "Erro HTTP " + status :
+                            json.optJSONObject("error").optString("message", "Erro HTTP " + status);
+                    notifyAiError(message); return;
+                }
+                org.json.JSONArray candidates = json.optJSONArray("candidates");
+                if (candidates == null || candidates.length() == 0) { notifyAiError("A IA não retornou conteúdo. Tente novamente."); return; }
+                org.json.JSONObject content = candidates.getJSONObject(0).optJSONObject("content");
+                org.json.JSONArray responseParts = content == null ? null : content.optJSONArray("parts");
+                StringBuilder answer = new StringBuilder();
+                if (responseParts != null) for (int i = 0; i < responseParts.length(); i++) {
+                    String part = responseParts.getJSONObject(i).optString("text", "");
+                    if (!part.isEmpty()) { if (answer.length() > 0) answer.append("\\n"); answer.append(part); }
+                }
+                if (answer.length() == 0) notifyAiError("A IA não produziu uma resposta em texto.");
+                else js("window.onNativeAiResult && window.onNativeAiResult(" + org.json.JSONObject.quote(answer.toString()) + ")");
+            } catch (Exception ex) {
+                notifyAiError(ex.getMessage() == null ? "Falha de conexão com o Gemini." : ex.getMessage());
+            } finally { if (connection != null) connection.disconnect(); }
+        }, "StudioCut-Gemini").start();
+    }
+
+    private void notifyAiError(String message) {
+        js("window.onNativeAiError && window.onNativeAiError(" + org.json.JSONObject.quote(message) + ")");
     }
 
     private void exportNative(int index, double startSeconds, double endSeconds) {
@@ -189,6 +301,14 @@ public class MainActivity extends Activity {
 
     private class StudioBridge {
         @JavascriptInterface public int getPickedCount() { return pickedUris.size(); }
+        @JavascriptInterface public String getAiKey() {
+            try { return readAiKey(); } catch (Exception ignored) { return ""; }
+        }
+        @JavascriptInterface public void saveAiKey(String key) {
+            try { storeAiKey(key); }
+            catch (Exception ex) { notifyAiError(ex.getMessage() == null ? "Não foi possível proteger a chave." : ex.getMessage()); }
+        }
+        @JavascriptInterface public void askAi(String prompt) { runGemini(prompt == null ? "" : prompt); }
         @JavascriptInterface public void exportVideo(int index, double startSeconds, double endSeconds) {
             runOnUiThread(() -> exportNative(index, startSeconds, endSeconds));
         }
