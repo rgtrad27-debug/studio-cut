@@ -168,6 +168,29 @@ html,body{width:100%;min-height:100%;overscroll-behavior:none}body{touch-action:
  #timelineActions .tl-zoom button{padding:5px 7px;font-size:9px}
  #scAutoStatus{display:none}
 }
+
+/* Refinos de navegação mobile: marca sempre visível e barras horizontais deslizantes */
+@media(max-width:759px) and (orientation:portrait){
+ .hd{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:5px!important;padding-left:7px!important;padding-right:5px!important;overflow:hidden!important}
+ .brand{flex:0 0 auto!important;width:auto!important;max-width:132px!important;min-width:0!important;display:flex!important;align-items:center!important;gap:4px!important;white-space:nowrap!important}
+ .brandmark{flex:0 0 20px!important;width:20px!important;height:24px!important;font-size:13px!important}
+ .hd b{display:block!important;flex:0 1 auto!important;min-width:0!important;max-width:106px!important;font-size:11px!important;line-height:1.1!important;letter-spacing:-.35px!important;white-space:nowrap!important;overflow:visible!important}
+ .head-actions{flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:4px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;scrollbar-width:none!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x!important;padding:2px 3px!important}
+ .head-actions::-webkit-scrollbar,.tabs::-webkit-scrollbar,#timelineActions::-webkit-scrollbar{display:none!important}
+ .head-actions>.pill{flex:0 0 auto!important;width:auto!important;min-width:max-content!important;height:29px!important;min-height:29px!important;padding:0 9px!important;font-size:10px!important;white-space:nowrap!important;overflow:visible!important}
+ .head-actions>.help,.head-actions>.settings{width:30px!important;min-width:30px!important;padding:0!important}
+ .head-actions>.resolution{min-width:61px!important}
+ .head-actions>.pr{min-width:78px!important}
+ .tabs{height:42px!important;min-height:42px!important;max-height:42px!important;flex-wrap:nowrap!important;align-items:center!important;gap:4px!important;padding:3px 6px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;scrollbar-width:none!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x!important}
+ .tabs button{flex:0 0 auto!important;min-width:max-content!important;width:auto!important;height:34px!important;min-height:34px!important;max-height:34px!important;padding:3px 9px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:4px!important;font-size:9px!important;line-height:1!important;white-space:nowrap!important;border-radius:8px!important}
+ .tabs button:before{font-size:12px!important;line-height:1!important}
+ #timelineActions{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:6px!important;height:48px!important;min-height:48px!important;max-height:48px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;padding:5px 8px calc(5px + env(safe-area-inset-bottom))!important;scrollbar-width:none!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x!important}
+ #timelineActions .timeline-tools{display:flex!important;flex:0 0 max-content!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;width:max-content!important;min-width:max-content!important;padding:0!important;white-space:nowrap!important}
+ #timelineActions .timeline-tools>b{display:none!important}
+ #timelineActions .timeline-tools>button,#timelineActions .tl-zoom button{flex:0 0 auto!important;width:auto!important;min-width:max-content!important;height:32px!important;min-height:32px!important;padding:5px 9px!important;font-size:9px!important;line-height:1!important;white-space:nowrap!important}
+ #timelineActions .tl-zoom{display:flex!important;flex:0 0 auto!important;flex-wrap:nowrap!important;gap:5px!important;margin:0!important}
+ #scAutoStatus{display:none!important}
+}
 </style>
 </head>
 <body>
