@@ -568,6 +568,39 @@ var layerSnapGuides=[];
  cv.addEventListener('pointerup',finish);cv.addEventListener('pointercancel',finish);cv.addEventListener('lostpointercapture',finish);
 })();;
 
+// Manipulação direta de textos no preview: selecione e arraste o título com o dedo ou mouse.
+(function(){
+ var drag=null;
+ function hitText(q){
+  for(var i=T.length-1;i>=0;i--){
+   var t=T[i];if(!t.t||tNow<t.s||tNow>t.e)continue;
+   var fs=Math.max(24,Math.min(cv.height*.075,(Number(t.z)/100*cv.height)||cv.height*.06));
+   cx.save();cx.font=((t.italic===true||t.italic==='true')?'italic ':'')+(t.weight==null?800:t.weight)+' '+fs+'px '+(t.font||'Arial');
+   var words=String(t.t).split(/\s+/),lines=[],line='',maxW=cv.width*.88;
+   words.forEach(function(w){var test=line?line+' '+w:w;if(cx.measureText(test).width>maxW&&line){lines.push(line);line=w}else line=test});if(line)lines.push(line);
+   var width=Math.min(maxW,Math.max(40,...lines.map(function(x){return cx.measureText(x).width})))+fs*.8;
+   var height=Math.max(1,lines.length)*fs*Math.max(.8,Math.min(2,Number(t.lineSpacing==null?116:t.lineSpacing)/100))+fs;cx.restore();
+   var dx=q.x-cv.width*(Number(t.x==null?50:t.x)/100),dy=q.y-cv.height*(Number(t.y==null?84:t.y)/100),a=-(Number(t.rotation)||0)*Math.PI/180,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a);
+   width*=Math.max(.5,Math.min(2,Number(t.scaleX==null?100:t.scaleX)/100));height*=Math.max(.5,Math.min(2,Number(t.scaleY==null?100:t.scaleY)/100));
+   if(Math.abs(lx)<=width/2&&Math.abs(ly)<=height/2)return t;
+  }return null;
+ }
+ cv.addEventListener('pointerdown',function(e){
+  if(maskBrushDrawing||maskShapeDrawing||maskPicking||maskBWPreview)return;
+  var r=cv.getBoundingClientRect(),q={x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height},t=hitText(q);if(!t)return;
+  pushHistory();drag={id:t.id,start:q,x:Number(t.x==null?50:t.x),y:Number(t.y==null?84:t.y)};
+  tab='txt';renderTabs();renderPanel();try{cv.setPointerCapture(e.pointerId)}catch(err){}
+  e.preventDefault();e.stopImmediatePropagation();
+ },true);
+ cv.addEventListener('pointermove',function(e){
+  if(!drag)return;var t=T.find(function(x){return x.id===drag.id});if(!t)return;
+  var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height;
+  t.x=Math.max(0,Math.min(100,drag.x+(x-drag.start.x)/cv.width*100));t.y=Math.max(0,Math.min(100,drag.y+(y-drag.start.y)/cv.height*100));draw();e.preventDefault();e.stopImmediatePropagation();
+ },true);
+ function finish(e){if(!drag)return;drag=null;renderPanel();draw();e.stopImmediatePropagation()}
+ cv.addEventListener('pointerup',finish,true);cv.addEventListener('pointercancel',finish,true);
+})();
+
 // Transformação direta de figurinhas: arrastar com um dedo; pinça com dois dedos.
 (function(){
  var pts=new Map(),active=null;
